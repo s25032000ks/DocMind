@@ -101,7 +101,7 @@ public class RagService {
                     .build();
         } else {
             log.info("Filtering from document based on only userId: {}", user.getUserId());
-            expression = filterExpressionBuilder.eq("userId", user.getUserId().toString()).build();
+            expression = filterExpressionBuilder.eq("userId", user.getUserId()).build();
         }
         searchRequestBuilder.filterExpression(expression);
         try{
