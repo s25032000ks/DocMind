@@ -1,6 +1,7 @@
 package com.ai.docMind.controller;
 
 import com.ai.docMind.dto.*;
+import com.ai.docMind.entity.Users;
 import com.ai.docMind.service.ChatService;
 import com.ai.docMind.service.RagService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
@@ -35,8 +37,9 @@ public class ChatController {
     @PostMapping("/query")
     @Operation(summary = "This is used to ask question from document",
             description = "This api is used to ask question from document")
-    public ResponseEntity<ApiResponse> askQuestion(@Valid @RequestBody ChatRequestDTO chatRequest){
-        ChatResponseDTO chatResponse = ragService.askQuestions(chatRequest);
+    public ResponseEntity<ApiResponse> askQuestion(@Valid @RequestBody ChatRequestDTO chatRequest, Authentication authentication){
+        Users user = (Users) authentication.getPrincipal();
+        ChatResponseDTO chatResponse = ragService.askQuestions(chatRequest, user);
         return ResponseEntity.ok(ApiResponse.builder()
                         .data(chatResponse)
                         .success(true)
@@ -48,18 +51,20 @@ public class ChatController {
     @PostMapping("/stream")
     @Operation(summary = "This is used to stream question answer from document",
             description = "This api is used to stream question answer from document")
-    public Flux<String> streamQuestion(@Valid @RequestBody ChatRequestDTO chatRequest){
-        return ragService.streamQuestionAnswer(chatRequest);
+    public Flux<String> streamQuestion(@Valid @RequestBody ChatRequestDTO chatRequest, Authentication authentication){
+        Users user = (Users) authentication.getPrincipal();
+        return ragService.streamQuestionAnswer(chatRequest, user);
     }
 
     @PostMapping("/search/similarity")
     @Operation(summary = "This is used to search similar chunks from document",
             description = "This api is used to search similar chunks from document")
-    public ResponseEntity<ApiResponse> similaritySearch(@Valid @RequestBody SearchRequestDTO searchRequest){
-        SearchResultDTO searchResult = ragService.searchSimilarChunks(searchRequest);
+    public ResponseEntity<ApiResponse> similaritySearch(@Valid @RequestBody SearchRequestDTO searchRequest, Authentication authentication){
+        Users user = (Users) authentication.getPrincipal();
+        SearchResultDTO searchResult = ragService.searchSimilarChunks(searchRequest, user);
         return ResponseEntity.ok(ApiResponse.builder()
                         .message(null)
-                        .data(searchRequest)
+                        .data(searchResult)
                         .success(true)
                         .timestamp(LocalDateTime.now())
                 .build());

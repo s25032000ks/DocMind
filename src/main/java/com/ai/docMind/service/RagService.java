@@ -2,14 +2,15 @@ package com.ai.docMind.service;
 
 import com.ai.docMind.config.AppProperties;
 import com.ai.docMind.dto.*;
+import com.ai.docMind.entity.Users;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -17,21 +18,21 @@ import reactor.core.publisher.Flux;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RagService {
-
-    private static final Logger logger = LoggerFactory.getLogger(RagService.class);
 
     private final VectorStore vectorStore;
     private final AppProperties appProperties;
     private final ChatClient chatClient;
 
-    public SearchResultDTO searchSimilarChunks(SearchRequestDTO searchRequestDTO){
+    public SearchResultDTO searchSimilarChunks(SearchRequestDTO searchRequestDTO, Users user){
         List<Document> matchedDocs = retrieveRelevantDocument(searchRequestDTO.query(),
                                                               searchRequestDTO.documentId(),
                                                               searchRequestDTO.topK(),
-                                                              searchRequestDTO.similaritySearch());
+                                                              searchRequestDTO.similaritySearch(),
+                                                              user);
 
         List<CitationDTO> citationDTOList = matchedDocs.stream().map(this::mapToCitation).toList();
         return SearchResultDTO.builder()
@@ -79,7 +80,7 @@ public class RagService {
                 .build();
     }
 
-    private List<Document> retrieveRelevantDocument(@NotBlank(message = "Query cannot be blank") String query, UUID documentId, Integer topK, Double similaritySearch) {
+    private List<Document> retrieveRelevantDocument(@NotBlank(message = "Query cannot be blank") String query, UUID documentId, Integer topK, Double similaritySearch, Users user) {
         int effectiveTopK = (topK != null && topK > 0) ? topK : appProperties.getRag().getTopK();
         double effectiveSimilaritySearch = (similaritySearch != null && similaritySearch > 0.0) ? similaritySearch : appProperties.getRag().getSimilarityThreshold();
 
@@ -88,29 +89,40 @@ public class RagService {
                 .topK(effectiveTopK)
                 .similarityThreshold(effectiveSimilaritySearch);
 
+        FilterExpressionBuilder filterExpressionBuilder = new FilterExpressionBuilder();
+        Filter.Expression expression;
         if (documentId != null){
-            FilterExpressionBuilder filterExpressionBuilder = new FilterExpressionBuilder();
-            searchRequestBuilder.filterExpression(filterExpressionBuilder.eq("documentId", documentId.toString()).build());
+            log.info("Filtering from document based on userId: {} and documentId: {}", user.getUserId(), documentId);
+            expression = filterExpressionBuilder
+                    .and(
+                            filterExpressionBuilder.eq("userId", user.getUserId()),
+                            filterExpressionBuilder.eq("documentId", documentId.toString())
+                    )
+                    .build();
+        } else {
+            log.info("Filtering from document based on only userId: {}", user.getUserId());
+            expression = filterExpressionBuilder.eq("userId", user.getUserId().toString()).build();
         }
-
+        searchRequestBuilder.filterExpression(expression);
         try{
             List<Document> documentList = vectorStore.similaritySearch(searchRequestBuilder.build());
-            logger.info("Retrieved: {} chunks for query: '{}' (scoped docId: {})", documentList.size(), query, documentId);
+            log.info("Retrieved: {} chunks for query: '{}' (scoped docId: {})", documentList.size(), query, documentId);
             return documentList;
         } catch (Exception e){
-            logger.error("Similarity Search failed for query: '{}'", query, e);
+            log.error("Similarity Search failed for query: '{}'", query, e);
             return Collections.emptyList();
         }
     }
 
-    public ChatResponseDTO askQuestions(ChatRequestDTO chatRequest){
+    public ChatResponseDTO askQuestions(ChatRequestDTO chatRequest, Users user){
         long startTime = System.currentTimeMillis();
-        logger.info("Processing Query: '{}', scoped docId: {}", chatRequest.question(), chatRequest.documentId());
+        log.info("Processing Query: '{}', scoped docId: {}", chatRequest.question(), chatRequest.documentId());
 
         List<Document> similarDocument = this.retrieveRelevantDocument(chatRequest.question(),
                                                                         chatRequest.documentId(),
                                                                         chatRequest.topK(),
-                                                                        chatRequest.minSimilarity());
+                                                                        chatRequest.minSimilarity(),
+                                                                        user);
 
         List<CitationDTO> citationList = similarDocument.stream().map(this::mapToCitation).toList();
 
@@ -123,7 +135,7 @@ public class RagService {
                 .content();
 
         long responseTime = System.currentTimeMillis() - startTime;
-        logger.info("Completed Q&A in {} ms with {} citations", responseTime, citationList.size());
+        log.info("Completed Q&A in {} ms with {} citations", responseTime, citationList.size());
 
         return ChatResponseDTO.builder()
                 .answer(response)
@@ -133,13 +145,13 @@ public class RagService {
                 .build();
     }
 
-    public Flux<String> streamQuestionAnswer(ChatRequestDTO chatRequest){
-        logger.info("Streaming Query: '{}'", chatRequest.question());
+    public Flux<String> streamQuestionAnswer(ChatRequestDTO chatRequest, Users user){
+        log.info("Streaming Query: '{}'", chatRequest.question());
 
         List<Document> similarDocument = this.retrieveRelevantDocument(chatRequest.question(),
                 chatRequest.documentId(),
                 chatRequest.topK(),
-                chatRequest.minSimilarity());
+                chatRequest.minSimilarity(), user);
 
         String contextText = buildContextText(similarDocument);
         String prompt = buildPrompt(chatRequest.question(), contextText);

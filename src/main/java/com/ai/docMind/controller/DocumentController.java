@@ -68,7 +68,7 @@ public class DocumentController {
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping()
     @Operation(summary = "Get all documents metadata",
-            description = "This api is used to get all documents metadata")
+            description = "This api is used to get all documents metadata for admin")
     public ResponseEntity<ApiResponse<List<DocumentMetadataDTO>>> getAllDocuments(){
         List<DocumentMetadataDTO> documentResponse = documentService.getAllDocuments();
         return ResponseEntity.ok(ApiResponse.<List<DocumentMetadataDTO>>builder()
