@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -131,6 +132,7 @@ public class RagService {
 
         String response = this.chatClient.prompt()
                 .user(prompt)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatRequest.conversationId()))
                 .call()
                 .content();
 
@@ -158,6 +160,7 @@ public class RagService {
 
         return chatClient.prompt()
                 .user(prompt)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatRequest.conversationId()))
                 .stream()
                 .content();
     }

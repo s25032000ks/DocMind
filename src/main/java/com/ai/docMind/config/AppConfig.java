@@ -8,6 +8,8 @@ import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import org.modelmapper.ModelMapper;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -22,7 +24,8 @@ public class AppConfig {
 
 
     @Bean
-    public ChatClient chatClient(ChatClient.Builder builder){
+    public ChatClient chatClient(ChatClient.Builder builder, ChatMemory chatMemory){
+
         return builder
                 .defaultSystem("""
                                     You are DocMind, an intelligent, versatile, and friendly AI document intelligence assistant.                       \s
@@ -46,6 +49,7 @@ public class AppConfig {
                                       excessive detail.
                                     - If the answer is long, prioritize completeness over exhaustive detail.
                         """)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
 //                .defaultOptions(ChatOptions.builder()
 //                        .maxTokens(500)
 //                        .temperature(0.2))
