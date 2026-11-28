@@ -96,7 +96,7 @@ public class RagService {
             log.info("Filtering from document based on userId: {} and documentId: {}", user.getUserId(), documentId);
             expression = filterExpressionBuilder
                     .and(
-                            filterExpressionBuilder.eq("userId", user.getUserId()),
+                            filterExpressionBuilder.eq("userId", user.getUserId().toString()),
                             filterExpressionBuilder.eq("documentId", documentId.toString())
                     )
                     .build();

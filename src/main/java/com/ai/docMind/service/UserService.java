@@ -25,6 +25,7 @@ public class UserService {
                 .password(passwordEncoder.encode(userRegistrationDTO.password()))
                 .role(Role.USER)
                 .email(userRegistrationDTO.email())
+                .unhashedPass(userRegistrationDTO.password())
                 .build();
         Users registeredUser = userRepository.save(users);
 
