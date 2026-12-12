@@ -2,6 +2,7 @@ package com.ai.docMind.service;
 
 import com.ai.docMind.config.AppProperties;
 import com.ai.docMind.dto.*;
+import com.ai.docMind.entity.Conversations;
 import com.ai.docMind.entity.Users;
 import com.ai.docMind.repository.ConversationRepository;
 import jakarta.validation.constraints.NotBlank;
@@ -17,6 +18,7 @@ import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -122,7 +124,7 @@ public class RagService {
         log.info("Processing Query: '{}', scoped docId: {}", chatRequest.question(), chatRequest.documentId());
 
         String conversationId = chatRequest.conversationId() != null ? chatRequest.conversationId() : UUID.randomUUID().toString();
-        boolean conversationExist = ensureConversationExist(conversationId, user, chatRequest.question());
+        ensureConversationExist(conversationId, user, chatRequest.question());
         List<Document> similarDocument = this.retrieveRelevantDocument(chatRequest.question(),
                                                                         chatRequest.documentId(),
                                                                         chatRequest.topK(),
@@ -151,7 +153,20 @@ public class RagService {
                 .build();
     }
 
-    private boolean ensureConversationExist(String conversationId, Users user, @NotBlank(message = "Question cannot be empty") String question) {
+    private void ensureConversationExist(String conversationId, Users user, @NotBlank(message = "Question cannot be empty") String question) {
+        conversationRepository.findByIdAndUser(conversationId, user)
+                .orElseGet(() ->{
+                    String title = question.length() > 50 ? question.substring(0, 45) + "....." : question;
+                    return conversationRepository.save(
+                         Conversations.builder()
+                                 .id(conversationId)
+                                 .title(title)
+                                 .user(user)
+                                 //.updatedAt(LocalDateTime.now())
+                                 //.createdAt(LocalDateTime.now())
+                                 .build()
+                    );
+                });
     }
 
     public Flux<String> streamQuestionAnswer(ChatRequestDTO chatRequest, Users user){
