@@ -3,6 +3,7 @@ package com.ai.docMind.service;
 import com.ai.docMind.config.AppProperties;
 import com.ai.docMind.dto.*;
 import com.ai.docMind.entity.Users;
+import com.ai.docMind.repository.ConversationRepository;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class RagService {
     private final VectorStore vectorStore;
     private final AppProperties appProperties;
     private final ChatClient chatClient;
+    private final ConversationRepository conversationRepository;
 
     public SearchResultDTO searchSimilarChunks(SearchRequestDTO searchRequestDTO, Users user){
         List<Document> matchedDocs = retrieveRelevantDocument(searchRequestDTO.query(),
@@ -119,6 +121,8 @@ public class RagService {
         long startTime = System.currentTimeMillis();
         log.info("Processing Query: '{}', scoped docId: {}", chatRequest.question(), chatRequest.documentId());
 
+        String conversationId = chatRequest.conversationId() != null ? chatRequest.conversationId() : UUID.randomUUID().toString();
+        boolean conversationExist = ensureConversationExist(conversationId, user, chatRequest.question());
         List<Document> similarDocument = this.retrieveRelevantDocument(chatRequest.question(),
                                                                         chatRequest.documentId(),
                                                                         chatRequest.topK(),
@@ -145,6 +149,9 @@ public class RagService {
                 .citationList(citationList)
                 .responseTimeMs(responseTime)
                 .build();
+    }
+
+    private boolean ensureConversationExist(String conversationId, Users user, @NotBlank(message = "Question cannot be empty") String question) {
     }
 
     public Flux<String> streamQuestionAnswer(ChatRequestDTO chatRequest, Users user){
