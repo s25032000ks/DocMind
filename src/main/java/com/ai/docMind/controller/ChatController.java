@@ -48,9 +48,8 @@ public class ChatController {
                 .build());
     }
 
-    @PostMapping("/stream")
-    @Operation(summary = "This is used to stream question answer from document",
-            description = "This api is used to stream question answer from document")
+    @PostMapping(value = "/stream",  produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "Stream real-time Q&A answer tokens via Server-Sent Events (SSE)")
     public Flux<String> streamQuestion(@Valid @RequestBody ChatRequestDTO chatRequest, Authentication authentication){
         Users user = (Users) authentication.getPrincipal();
         return ragService.streamQuestionAnswer(chatRequest, user);

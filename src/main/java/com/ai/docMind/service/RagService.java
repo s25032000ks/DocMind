@@ -173,6 +173,9 @@ public class RagService {
     public Flux<String> streamQuestionAnswer(ChatRequestDTO chatRequest, Users user){
         log.info("Streaming Query: '{}'", chatRequest.question());
 
+        String conversationId = chatRequest.conversationId() != null ? chatRequest.conversationId() : UUID.randomUUID().toString();
+        ensureConversationExist(conversationId, user, chatRequest.question());
+
         List<Document> similarDocument = this.retrieveRelevantDocument(chatRequest.question(),
                 chatRequest.documentId(),
                 chatRequest.topK(),
@@ -186,7 +189,8 @@ public class RagService {
                 .user(chatRequest.question())
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatRequest.conversationId()))
                 .stream()
-                .content();
+                .content()
+                .concatWith(Flux.just("[DONE]"));
     }
 
     private String buildPrompt(@NotBlank(message = "Question cannot be empty") String question, String contextText) {

@@ -78,7 +78,7 @@ public class JpaChatMemoryService implements ChatMemory {
             return Collections.emptyList();
 
         //Collections.reverse(dbMssgs);
-        dbMssg.sort(Comparator.comparing(ChatMessages::getCreatedAt).reversed());
+        dbMssg.sort(Comparator.comparing(ChatMessages::getCreatedAt));
 
         List<Message> messages = new ArrayList<>();
         for(ChatMessages chatMessage: dbMssg){
