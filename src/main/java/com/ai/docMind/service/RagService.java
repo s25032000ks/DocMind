@@ -134,10 +134,11 @@ public class RagService {
         List<CitationDTO> citationList = similarDocument.stream().map(this::mapToCitation).toList();
 
         String contextText = buildContextText(similarDocument);
-        String prompt = buildPrompt(chatRequest.question(), contextText);
+        //String prompt = buildPrompt(chatRequest.question(), contextText);
 
         String response = this.chatClient.prompt()
-                .user(prompt)
+                .system(sys -> sys.param("doc_context", contextText))
+                .user(chatRequest.question())
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatRequest.conversationId()))
                 .call()
                 .content();
@@ -181,7 +182,8 @@ public class RagService {
         String prompt = buildPrompt(chatRequest.question(), contextText);
 
         return chatClient.prompt()
-                .user(prompt)
+                .system(sys -> sys.param("doc_context", contextText))
+                .user(chatRequest.question())
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, chatRequest.conversationId()))
                 .stream()
                 .content();

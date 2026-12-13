@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -71,13 +72,16 @@ public class JpaChatMemoryService implements ChatMemory {
     @Transactional(readOnly = true)
     @Override
     public List<Message> get(String conversationId) {
-        List<ChatMessages> dbMssgs = chatMessageRepository.findAll();
-        if(dbMssgs.isEmpty())
+        //List<ChatMessages> dbMssgs = chatMessageRepository.findAll();
+        List<ChatMessages> dbMssg = chatMessageRepository.findLastNMessages(conversationId, 5);
+        if(dbMssg.isEmpty())
             return Collections.emptyList();
 
-        Collections.reverse(dbMssgs);
+        //Collections.reverse(dbMssgs);
+        dbMssg.sort(Comparator.comparing(ChatMessages::getCreatedAt).reversed());
+
         List<Message> messages = new ArrayList<>();
-        for(ChatMessages chatMessage: dbMssgs){
+        for(ChatMessages chatMessage: dbMssg){
             switch (chatMessage.getMessageType()){
                 case USER -> messages.add(new UserMessage(chatMessage.getContent()));
                 case ASSISTANT -> messages.add(new AssistantMessage(chatMessage.getContent()));
