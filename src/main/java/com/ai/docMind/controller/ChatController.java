@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 @Tag(name = "Chat Management Controller",
         description = "Endpoint for doing chat with documents"
 )
-@SecurityRequirement(name = "bearerAuth")
+//@SecurityRequirement(name = "bearerAuth")
 public class ChatController {
 
     private final ChatService chatService;

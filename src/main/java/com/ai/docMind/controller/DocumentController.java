@@ -27,7 +27,7 @@ import java.util.UUID;
 @Tag(name = "Document Management Controller",
         description = "Endpoint for uploading, listing and managing documents and their vector embeddings."
 )
-@SecurityRequirement(name = "bearerAuth")
+//@SecurityRequirement(name = "bearerAuth")
 public class DocumentController {
 
     private final DocumentMetaDataService documentService;

@@ -2,10 +2,12 @@ package com.ai.docMind.config;
 
 
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.ai.chat.client.ChatClient;
@@ -16,12 +18,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Slf4j
-@SecurityScheme(
+/*@SecurityScheme(
         name = "bearerAuth",
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT"
-)
+)*/
 @Configuration
 public class AppConfig {
 
@@ -64,6 +66,8 @@ public class AppConfig {
     @Bean
     public OpenAPI openAPI() {
 
+        String securitySchemeName = "bearerAuth";
+
         return new OpenAPI()
                 .info(
                         new Info()
@@ -75,6 +79,18 @@ public class AppConfig {
                                         .email("support@docMindtechnolgoies.com")
                                         .url("https://docMindtechnologies.com")
                                 )
+                ).components(new Components()
+                        .addSecuritySchemes(
+                                securitySchemeName,
+                                new SecurityScheme()
+                                        .name(securitySchemeName)
+                                        .type(SecurityScheme.Type.HTTP)
+                                        .scheme("bearer")
+                                        .bearerFormat("JWT")
+                        ))
+                .addSecurityItem(
+                        new SecurityRequirement()
+                                .addList(securitySchemeName)
                 );
 
 
