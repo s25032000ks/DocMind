@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 
 @Service
 @RequiredArgsConstructor
@@ -73,7 +74,9 @@ public class JpaChatMemoryService implements ChatMemory {
     @Override
     public List<Message> get(String conversationId) {
         //List<ChatMessages> dbMssgs = chatMessageRepository.findAll();
-        List<ChatMessages> dbMssg = chatMessageRepository.findLastNMessages(conversationId, 5);
+        //List<ChatMessages> dbMssg = chatMessageRepository.findLastNMessages(conversationId, 5);
+        List<ChatMessages> dbMssg = chatMessageRepository.findLastNMessages(conversationId, PageRequest.of(0, 5));
+
         if(dbMssg.isEmpty())
             return Collections.emptyList();
 

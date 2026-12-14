@@ -20,6 +20,13 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     public UserDto registerUser(@Valid UserRegistrationDTO userRegistrationDTO) {
+
+        if(userRegistrationDTO.userName().isBlank()){
+            throw new IllegalArgumentException("Username cannot be blank");
+        }
+        if(userRepository.existsByUserName(userRegistrationDTO.userName())){
+            throw new IllegalArgumentException("Username already exists");
+        }
         Users users = Users.builder()
                 .userName(userRegistrationDTO.userName())
                 .password(passwordEncoder.encode(userRegistrationDTO.password()))
